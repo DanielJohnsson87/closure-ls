@@ -1,0 +1,6 @@
+# Build output
+closure-ls
+tmp/
+
+# Air
+build-errors.log
