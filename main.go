@@ -22,7 +22,8 @@ func main() {
 	fileExtensions := []string{".js", ".ts"}
 	excludeDirs := []string{"node_modules", "dist", "build"}
 
-	indexService := index.New(indexRoot, fileExtensions, excludeDirs, logger)
+	store := index.NewMemoryStore()
+	indexService := index.New(indexRoot, fileExtensions, excludeDirs, store, logger)
 	server := lsp.NewServer(os.Stdin, os.Stdout, indexService)
 	server.SetLogger(logger)
 

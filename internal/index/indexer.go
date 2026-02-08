@@ -10,24 +10,28 @@ import (
 	"github.com/DanielJohnsson87/closure-ls/internal/parser"
 )
 
-// Lookup table for symbols by their fully qualified name (FQN) and by file.
-type SymbolTable struct {
-	ByFQN       map[string]parser.Symbol
-	FileSymbols map[string][]parser.Symbol
+// Store is the interface for symbol storage, injectable for testability.
+type Store interface {
+	Add(sym parser.Symbol)
+	ByFQN(fqn string) (parser.Symbol, bool)
+	ByFile(path string) []parser.Symbol
+	ClearFile(path string)
 }
 
 type Service struct {
 	Root        string
 	Extensions  []string
 	ExcludeDirs []string
+	Store       Store
 	logger      *log.Logger
 }
 
-func New(root string, extensions []string, excludeDirs []string, logger *log.Logger) *Service {
+func New(root string, extensions []string, excludeDirs []string, store Store, logger *log.Logger) *Service {
 	return &Service{
 		Root:        root,
 		Extensions:  extensions,
 		ExcludeDirs: excludeDirs,
+		Store:       store,
 		logger:      logger,
 	}
 }
@@ -97,12 +101,13 @@ func (i *Service) IndexAll() error {
 	wg.Wait()
 	close(symbols)
 
-	i.logger.Println("Indexing complete. Found symbols:")
 	for symList := range symbols {
 		for _, sym := range symList {
-			i.logger.Printf("- (FQN: %s, Line: %d, EndLine: %d, Col: %d, EndCol: %d, File: %s)", sym.FQN, sym.Line, sym.EndLine, sym.Col, sym.EndCol, sym.FilePath)
+			i.Store.Add(sym)
+			i.logger.Printf("Indexed symbol: %s (%s:%d)", sym.FQN, sym.FilePath, sym.Line)
 		}
 	}
+	i.logger.Println("Indexing complete.")
 
 	return nil
 }
