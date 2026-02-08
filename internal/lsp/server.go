@@ -11,23 +11,29 @@ import (
 	"strings"
 )
 
-type Server struct {
-	ctx    context.Context
-	cancel context.CancelFunc
-	reader *bufio.Reader
-	writer *io.Writer
-	logger *log.Logger
+type Indexer interface {
+	IndexAll() error
 }
 
-func NewServer(input io.Reader, output io.Writer) *Server {
+type Server struct {
+	ctx     context.Context
+	cancel  context.CancelFunc
+	reader  *bufio.Reader
+	writer  *io.Writer
+	logger  *log.Logger
+	indexer Indexer
+}
+
+func NewServer(input io.Reader, output io.Writer, indexer Indexer) *Server {
 	ctx, cancel := context.WithCancel(context.Background())
 
 	return &Server{
-		ctx:    ctx,
-		cancel: cancel,
-		reader: bufio.NewReader(input),
-		writer: &output,
-		logger: log.New(io.Discard, "", 0),
+		ctx:     ctx,
+		cancel:  cancel,
+		reader:  bufio.NewReader(input),
+		writer:  &output,
+		logger:  log.New(io.Discard, "", 0),
+		indexer: indexer,
 	}
 }
 
@@ -94,7 +100,7 @@ func readMessage(s *Server) (*Message, error) {
 	return &msg, nil
 }
 
-func (s *Server) sendResponse(id json.RawMessage, result interface{}) {
+func (s *Server) sendResponse(id json.RawMessage, result any) {
 	resp := Response{
 		JSONRPC: "2.0",
 		ID:      id,
@@ -118,7 +124,9 @@ func (s *Server) handleMessage(msg *Message) {
 			"capabilities": Capabilities(),
 		}
 		s.sendResponse(msg.ID, result)
-
+	case "initialized":
+		go s.indexer.IndexAll()
+		// No response expected
 	case "shutdown":
 		s.sendResponse(msg.ID, nil)
 

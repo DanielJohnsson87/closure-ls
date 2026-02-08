@@ -4,6 +4,7 @@ import (
 	"log"
 	"os"
 
+	"github.com/DanielJohnsson87/closure-ls/internal/index"
 	"github.com/DanielJohnsson87/closure-ls/internal/lsp"
 )
 
@@ -16,7 +17,13 @@ func main() {
 
 	logger := log.New(logFile, "[closure-ls] ", log.Ldate|log.Ltime)
 
-	server := lsp.NewServer(os.Stdin, os.Stdout)
+	// TODO - Make these configurable
+	indexRoot := "."
+	fileExtensions := []string{".js", ".ts"}
+	excludeDirs := []string{"node_modules", "dist", "build"}
+
+	indexService := index.New(indexRoot, fileExtensions, excludeDirs, logger)
+	server := lsp.NewServer(os.Stdin, os.Stdout, indexService)
 	server.SetLogger(logger)
 
 	logger.Println("Server starting")
