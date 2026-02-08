@@ -6,14 +6,6 @@ import (
 	"github.com/DanielJohnsson87/closure-ls/internal/parser"
 )
 
-// Store is the interface for symbol storage, injectable for testability.
-type Store interface {
-	Add(sym parser.Symbol)
-	ByFQN(fqn string) (parser.Symbol, bool)
-	ByFile(path string) []parser.Symbol
-	ClearFile(path string)
-}
-
 // MemoryStore is a thread-safe in-memory implementation of Store.
 type MemoryStore struct {
 	mu     sync.RWMutex

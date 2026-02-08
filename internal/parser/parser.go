@@ -23,12 +23,10 @@ type Symbol struct {
 }
 
 func ParseFile(path string) ([]Symbol, error) {
-	// TODO - Implement this
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
-	// TODO AI: Please verify that this actually closes when the function returns
 	defer file.Close()
 
 	symbols := []Symbol{}
@@ -38,12 +36,6 @@ func ParseFile(path string) ([]Symbol, error) {
 	for scanner.Scan() {
 		lineNum++
 		line := scanner.Text()
-		// TODO - Implement actual parsing logic here
-		// symbols = append(symbols, Symbol{
-		// 	Name: "TODO",
-		// 	FQN:  line,
-		// 	File: path,
-		// })
 
 		matchesProvide := reProvide.FindStringSubmatch(line)
 		matchesRequire := reRequire.FindStringSubmatch(line)

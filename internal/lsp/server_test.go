@@ -4,11 +4,23 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"github.com/DanielJohnsson87/closure-ls/internal/lsp"
 	"io"
 	"testing"
 	"time"
+
+	"github.com/DanielJohnsson87/closure-ls/internal/lsp"
+	"github.com/DanielJohnsson87/closure-ls/internal/parser"
 )
+
+type mockNilIndexer struct{}
+
+func (m *mockNilIndexer) GetDefinition(content string, line int, character int) (*parser.Symbol, error) {
+	return nil, nil
+}
+
+func (m *mockNilIndexer) IndexAll() error {
+	return nil
+}
 
 func TestServer(t *testing.T) {
 
@@ -19,7 +31,7 @@ func TestServer(t *testing.T) {
 
 		pipeRead, pipeWrite := io.Pipe()
 		stdout := &bytes.Buffer{}
-		server := lsp.NewServer(pipeRead, stdout)
+		server := lsp.NewServer(pipeRead, stdout, &mockNilIndexer{})
 
 		done := make(chan error, 1)
 		go func() {
@@ -65,7 +77,7 @@ func TestServer(t *testing.T) {
 
 		pipeRead, pipeWrite := io.Pipe()
 		stdout := &bytes.Buffer{}
-		server := lsp.NewServer(pipeRead, stdout)
+		server := lsp.NewServer(pipeRead, stdout, &mockNilIndexer{})
 
 		done := make(chan error, 1)
 		go func() {
@@ -94,7 +106,7 @@ func TestServer(t *testing.T) {
 		stdin := bytes.NewBufferString(input)
 		stdout := &bytes.Buffer{}
 
-		server := lsp.NewServer(stdin, stdout)
+		server := lsp.NewServer(stdin, stdout, &mockNilIndexer{})
 
 		// Run server with timeout
 		done := make(chan error)

@@ -21,6 +21,8 @@ type Response struct {
 type ServerCapabilities struct {
 	// Defines how text documents are synced.
 	TextDocumentSync TextDocumentSyncOptions `json:"textDocumentSync,omitempty"`
+	// The server provides go-to-definition support.
+	DefinitionProvider bool `json:"definitionProvider,omitempty"`
 }
 
 // https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#textDocumentSyncOptions
@@ -38,3 +40,37 @@ const (
 	TextDocumentSyncKindFull        TextDocumentSyncKind = 1
 	TextDocumentSyncKindIncremental TextDocumentSyncKind = 2
 )
+
+// https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#position
+type Position struct {
+	Line      int `json:"line"`
+	Character int `json:"character"`
+}
+
+// https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#range
+type Range struct {
+	Start Position `json:"start"`
+	End   Position `json:"end"`
+}
+
+// https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#location
+type Location struct {
+	URI   string `json:"uri"`
+	Range Range  `json:"range"`
+}
+
+// https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#textDocumentIdentifier
+type TextDocumentIdentifier struct {
+	URI string `json:"uri"`
+}
+
+// https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#textDocumentPositionParams
+type TextDocumentPositionParams struct {
+	TextDocument TextDocumentIdentifier `json:"textDocument"`
+	Position     Position               `json:"position"`
+}
+
+// https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#definitionParams
+type DefinitionParams struct {
+	TextDocumentPositionParams
+}

@@ -7,11 +7,15 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"os"
 	"strconv"
 	"strings"
+
+	"github.com/DanielJohnsson87/closure-ls/internal/parser"
 )
 
 type Indexer interface {
+	GetDefinition(content string, line int, character int) (*parser.Symbol, error)
 	IndexAll() error
 }
 
@@ -120,16 +124,14 @@ func (s *Server) handleMessage(msg *Message) {
 
 	switch msg.Method {
 	case "initialize":
-		result := map[string]any{
-			"capabilities": Capabilities(),
-		}
-		s.sendResponse(msg.ID, result)
+		s.handleInitialize(msg)
 	case "initialized":
-		go s.indexer.IndexAll()
+		s.handleInitialized(msg)
 		// No response expected
+	case "textDocument/definition":
+		s.handleTextDocumentDefinition(msg)
 	case "shutdown":
-		s.sendResponse(msg.ID, nil)
-
+		s.handleShutdown(msg)
 	case "exit":
 		s.Shutdown()
 	}
@@ -141,5 +143,71 @@ func Capabilities() ServerCapabilities {
 			OpenClose: true,
 			Change:    TextDocumentSyncKindFull,
 		},
+		DefinitionProvider: true,
 	}
+}
+
+func (s *Server) handleInitialize(msg *Message) {
+	// TODO - We should probably handle the client's capabilities here and adjust our capabilities accordingly. For now we just return everything.
+	result := map[string]any{
+		"capabilities": Capabilities(),
+	}
+	s.sendResponse(msg.ID, result)
+}
+
+func (s *Server) handleInitialized(_ *Message) {
+	go s.indexer.IndexAll()
+	// No response expected
+}
+
+func (s *Server) handleTextDocumentDefinition(msg *Message) {
+	var params DefinitionParams
+	err := json.Unmarshal(msg.Params, &params)
+	if err != nil {
+		s.logger.Printf("ERROR parsing params for %s: %v", msg.Method, err)
+		s.sendResponse(msg.ID, nil)
+		return
+	}
+	s.logger.Printf("Definition request for %s at %d:%d", params.TextDocument.URI, params.Position.Line, params.Position.Character)
+
+	filePath := strings.TrimPrefix(params.TextDocument.URI, "file://")
+	fileContent, err := os.ReadFile(filePath)
+	if err != nil {
+		s.logger.Printf("ERROR reading file %s: %v", filePath, err)
+		s.sendResponse(msg.ID, nil)
+		return
+	}
+
+	def, err := s.indexer.GetDefinition(string(fileContent), params.Position.Line, params.Position.Character)
+	if err != nil {
+		s.logger.Printf("ERROR getting definition: %v", err)
+		s.sendResponse(msg.ID, nil)
+		return
+	}
+
+	if def == nil {
+		s.logger.Printf("No definition found")
+		s.sendResponse(msg.ID, nil)
+		return
+	}
+	s.logger.Printf("Definition result: %v", def)
+	loc := Location{
+		URI: fmt.Sprintf("file://%s", def.FilePath),
+		Range: Range{
+			Start: Position{
+				Line:      def.Line - 1,
+				Character: def.Col,
+			},
+			End: Position{
+				Line:      def.EndLine - 1,
+				Character: def.EndCol,
+			},
+		},
+	}
+
+	s.sendResponse(msg.ID, []Location{loc})
+}
+
+func (s *Server) handleShutdown(msg *Message) {
+	s.sendResponse(msg.ID, nil)
 }

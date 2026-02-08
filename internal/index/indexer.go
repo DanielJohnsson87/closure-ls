@@ -64,12 +64,30 @@ func FindFiles(root string, extensions []string, excludeDirs []string) ([]string
 
 		ext := strings.ToLower(filepath.Ext(d.Name()))
 		if extMap[ext] {
-			matches = append(matches, path)
+			absPath, err := filepath.Abs(path)
+			if err != nil {
+				return err
+			}
+			matches = append(matches, absPath)
 		}
 		return nil
 	})
 
 	return matches, err
+}
+
+func (i *Service) GetDefinition(content string, line int, character int) (*parser.Symbol, error) {
+	dottedExpression := parser.ExtractDottedExpression(content, line, character)
+	if dottedExpression == "" {
+		return nil, nil
+	}
+
+	sym, ok := i.Store.ByFQN(dottedExpression)
+	if !ok {
+		return nil, nil
+	}
+
+	return &sym, nil
 }
 
 func (i *Service) IndexAll() error {
