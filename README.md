@@ -76,6 +76,47 @@ make ext-package
 
 This cross-compiles the `closure-ls` binary for macOS (arm64/amd64), Linux (amd64), and Windows (amd64), then packages everything into `editors/vscode/closure-ls-0.0.1.vsix`.
 
+## MCP server
+
+The repo also includes `closure-mcp`, a standalone [MCP](https://modelcontextprotocol.io/) server that exposes the Closure symbol index as tool calls. Any MCP-compatible client (Claude Code, Claude Desktop, etc.) can use it to look up symbols, search the codebase, and explore namespace hierarchies.
+
+### Available tools
+
+| Tool | Description |
+|------|-------------|
+| `lookup_symbol` | Resolve a fully qualified name to its file, line, and column |
+| `search_symbols` | Substring search across all indexed symbol FQNs |
+| `list_file_symbols` | List all Closure symbols defined in a given file |
+| `list_children` | List direct children of a namespace |
+
+### Configuration
+
+The server communicates over stdio and indexes the current working directory at startup. Add it to your MCP client config:
+
+```json
+{
+  "mcpServers": {
+    "closure-mcp": {
+      "command": "/path/to/closure-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+For Claude Code, use the [plugin](#claude-code-plugin) instead — it includes the MCP server along with the LSP server and a Closure-aware skill.
+
+## Claude Code plugin
+
+A ready-made [Claude Code plugin](https://docs.anthropic.com/en/docs/claude-code/plugins) is included in the `plugin/` directory. It bundles the LSP server, the MCP server, and a skill that teaches Claude about Closure Compiler patterns — all in one.
+
+```sh
+cd /path/to/closure-project
+claude --plugin-dir /path/to/closure-ls/plugin
+```
+
+This requires both `closure-ls` and `closure-mcp` to be on your `$PATH` (e.g. via `make install`).
+
 ## Development
 
 ### Prerequisites
@@ -86,7 +127,15 @@ This cross-compiles the `closure-ls` binary for macOS (arm64/amd64), Linux (amd6
 ### Build
 
 ```sh
-go build -o closure-ls .
+make build
+```
+
+This produces both `bin/closure-ls` (LSP server) and `bin/closure-mcp` (MCP server).
+
+To install both binaries to your `$GOPATH/bin`:
+
+```sh
+make install
 ```
 
 ### Test
