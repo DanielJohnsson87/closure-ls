@@ -7,12 +7,41 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net/url"
 	"os"
+	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 
 	"github.com/DanielJohnsson87/closure-ls/internal/parser"
 )
+
+// uriToPath converts a file:// URI to an OS file path.
+// Handles percent-encoding and Windows drive letters.
+func uriToPath(uri string) string {
+	u, err := url.Parse(uri)
+	if err != nil {
+		return strings.TrimPrefix(uri, "file://")
+	}
+	// url.Parse decodes percent-encoding in the Path field.
+	p := u.Path
+	// On Windows, /C:/foo → C:\foo
+	if runtime.GOOS == "windows" && len(p) >= 3 && p[0] == '/' && p[2] == ':' {
+		p = p[1:]
+	}
+	return filepath.FromSlash(p)
+}
+
+// pathToURI converts an OS file path to a file:// URI.
+func pathToURI(p string) string {
+	p = filepath.ToSlash(p)
+	// Windows absolute paths need an extra leading slash: C:/foo → /C:/foo
+	if len(p) >= 2 && p[1] == ':' {
+		p = "/" + p
+	}
+	return "file://" + p
+}
 
 type Indexer interface {
 	GetDefinition(content string, line int, character int) (*parser.Symbol, error)
@@ -170,7 +199,7 @@ func (s *Server) handleTextDocumentDefinition(msg *Message) {
 	}
 	s.logger.Printf("Definition request for %s at %d:%d", params.TextDocument.URI, params.Position.Line, params.Position.Character)
 
-	filePath := strings.TrimPrefix(params.TextDocument.URI, "file://")
+	filePath := uriToPath(params.TextDocument.URI)
 	fileContent, err := os.ReadFile(filePath)
 	if err != nil {
 		s.logger.Printf("ERROR reading file %s: %v", filePath, err)
@@ -192,7 +221,7 @@ func (s *Server) handleTextDocumentDefinition(msg *Message) {
 	}
 	s.logger.Printf("Definition result: %v", def)
 	loc := Location{
-		URI: fmt.Sprintf("file://%s", def.FilePath),
+		URI: pathToURI(def.FilePath),
 		Range: Range{
 			Start: Position{
 				Line:      def.Line - 1,
