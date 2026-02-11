@@ -5,3 +5,12 @@ bin/
 
 # Air
 build-errors.log
+
+# VSCode extension
+editors/vscode/out/
+editors/vscode/node_modules/
+editors/vscode/bin/
+editors/vscode/*.vsix
+
+# OS files
+.DS_Store

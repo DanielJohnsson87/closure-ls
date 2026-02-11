@@ -54,6 +54,28 @@ Then enable it in your config:
 vim.lsp.enable("closure_ls")
 ```
 
+## VSCode setup
+
+### Install from .vsix
+
+Download or build the `.vsix` package (see below), then install it in VSCode:
+
+1. Open the command palette (`Ctrl+Shift+P` / `Cmd+Shift+P`)
+2. Select **"Extensions: Install from VSIX..."**
+3. Choose the `closure-ls-*.vsix` file
+
+The extension activates automatically when you open a JavaScript file.
+
+### Build the .vsix
+
+Requires Go 1.24+ and Node.js.
+
+```sh
+make ext-package
+```
+
+This cross-compiles the `closure-ls` binary for macOS (arm64/amd64), Linux (amd64), and Windows (amd64), then packages everything into `editors/vscode/closure-ls-0.0.1.vsix`.
+
 ## Development
 
 ### Prerequisites
