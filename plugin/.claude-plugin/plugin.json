@@ -1,0 +1,8 @@
+{
+  "name": "closure-ls",
+  "version": "0.1.0",
+  "description": "Code intelligence for legacy Google Closure Compiler JavaScript (goog.provide/goog.require)",
+  "skills": "./skills/",
+  "lspServers": "./.lsp.json",
+  "mcpServers": "./.mcp.json"
+}

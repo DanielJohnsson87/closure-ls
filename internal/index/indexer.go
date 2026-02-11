@@ -16,6 +16,8 @@ type Store interface {
 	ByFQN(fqn string) (parser.Symbol, bool)
 	ByFile(path string) []parser.Symbol
 	ClearFile(path string)
+	Search(pattern string, limit int) []parser.Symbol
+	ChildrenOf(prefix string) []parser.Symbol
 }
 
 type Service struct {
