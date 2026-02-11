@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 
 	"github.com/DanielJohnsson87/closure-ls/internal/index"
 	"github.com/DanielJohnsson87/closure-ls/internal/parser"
@@ -14,7 +15,7 @@ import (
 )
 
 func main() {
-	logFile, err := os.OpenFile("/tmp/closure-mcp.log", os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+	logFile, err := os.OpenFile(filepath.Join(os.TempDir(), "closure-mcp.log"), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
 	if err != nil {
 		log.Fatal(err)
 	}

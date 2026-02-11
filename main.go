@@ -3,13 +3,14 @@ package main
 import (
 	"log"
 	"os"
+	"path/filepath"
 
 	"github.com/DanielJohnsson87/closure-ls/internal/index"
 	"github.com/DanielJohnsson87/closure-ls/internal/lsp"
 )
 
 func main() {
-	logFile, err := os.OpenFile("/tmp/closure-ls.log", os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+	logFile, err := os.OpenFile(filepath.Join(os.TempDir(), "closure-ls.log"), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
 	if err != nil {
 		log.Fatal(err)
 	}
