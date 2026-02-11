@@ -1,0 +1,9 @@
+{
+  "closure-ls": {
+    "command": "closure-ls",
+    "args": [],
+    "extensionToLanguage": {
+      ".js": "javascript"
+    }
+  }
+}

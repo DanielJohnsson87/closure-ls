@@ -167,4 +167,76 @@ func TestMemoryStore(t *testing.T) {
 		// Should be a no-op, not a panic
 		s.ClearFile("/nonexistent.js")
 	})
+
+	t.Run("Search returns matching symbols", func(t *testing.T) {
+		s := NewMemoryStore()
+		s.Add(sym("my.app.User", "/a.js", 1))
+		s.Add(sym("my.app.UserList", "/b.js", 1))
+		s.Add(sym("my.app.Admin", "/c.js", 1))
+
+		got := s.Search("User", 0)
+		if len(got) != 2 {
+			t.Fatalf("expected 2 results, got %d", len(got))
+		}
+	})
+
+	t.Run("Search respects limit", func(t *testing.T) {
+		s := NewMemoryStore()
+		s.Add(sym("my.app.User", "/a.js", 1))
+		s.Add(sym("my.app.UserList", "/b.js", 1))
+		s.Add(sym("my.app.UserSettings", "/c.js", 1))
+
+		got := s.Search("User", 2)
+		if len(got) != 2 {
+			t.Fatalf("expected 2 results (limit), got %d", len(got))
+		}
+	})
+
+	t.Run("Search with no matches returns nil", func(t *testing.T) {
+		s := NewMemoryStore()
+		s.Add(sym("my.app.User", "/a.js", 1))
+
+		got := s.Search("Zzzzz", 0)
+		if got != nil {
+			t.Errorf("expected nil for no matches, got %v", got)
+		}
+	})
+
+	t.Run("ChildrenOf returns direct children", func(t *testing.T) {
+		s := NewMemoryStore()
+		s.Add(sym("my.app.User", "/a.js", 1))
+		s.Add(sym("my.app.User.create", "/a.js", 5))
+		s.Add(sym("my.app.User.prototype.getName", "/a.js", 10))
+		s.Add(sym("my.app.Admin", "/b.js", 1))
+
+		got := s.ChildrenOf("my.app.User")
+		if len(got) != 1 {
+			t.Fatalf("expected 1 direct child, got %d", len(got))
+		}
+		if got[0].FQN != "my.app.User.create" {
+			t.Errorf("FQN = %q, want %q", got[0].FQN, "my.app.User.create")
+		}
+	})
+
+	t.Run("ChildrenOf returns namespace members", func(t *testing.T) {
+		s := NewMemoryStore()
+		s.Add(sym("my.app.User", "/a.js", 1))
+		s.Add(sym("my.app.Admin", "/b.js", 1))
+		s.Add(sym("my.app.util.format", "/c.js", 1))
+
+		got := s.ChildrenOf("my.app")
+		if len(got) != 2 {
+			t.Fatalf("expected 2 children of my.app, got %d", len(got))
+		}
+	})
+
+	t.Run("ChildrenOf with no children returns nil", func(t *testing.T) {
+		s := NewMemoryStore()
+		s.Add(sym("my.app.User", "/a.js", 1))
+
+		got := s.ChildrenOf("other.ns")
+		if got != nil {
+			t.Errorf("expected nil for no children, got %v", got)
+		}
+	})
 }
